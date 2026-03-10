@@ -1,58 +1,62 @@
 import { auth, db } from "./firebaseconfig.js";
-import { RecaptchaVerifier, signInWithPhoneNumber, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { collection, query, where, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-let confirmationResult;
+let generatedOtp = null;
+let targetUserEmail = "";
 
-// Initialize reCAPTCHA
-window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-    'size': 'invisible'
-});
-
-// PHASE 1: Send OTP for Reset
+// PHASE 1: Send OTP via EmailJS
 document.getElementById("sendResetOtpBtn").onclick = async () => {
-    const phone = document.getElementById("resetPhone").value;
+    targetUserEmail = document.getElementById("resetEmail")?.value.trim() || 
+                      document.getElementById("resetPhone")?.value.trim(); // Backward compatibility
+
+    if (!targetUserEmail) {
+        alert("Please enter your email address.");
+        return;
+    }
 
     try {
-        // Optional: Check if the phone exists in Firestore first
-        const q = query(collection(db, "users"), where("phone", "==", phone));
-        const querySnapshot = await getDocs(q);
-        
-        if (querySnapshot.empty) {
-            alert("This phone number is not registered.");
+        // 1. User database lo unnaro ledho check cheyadam
+        const q = query(collection(db, "users"), where("email", "==", targetUserEmail));
+        const snap = await getDocs(q);
+
+        if (snap.empty) {
+            alert("No account found with this email.");
             return;
         }
 
-        confirmationResult = await signInWithPhoneNumber(auth, phone, window.recaptchaVerifier);
-        document.getElementById("phone-step").style.display = "none";
+        const userData = snap.docs[0].data();
+        generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+
+        // 2. EmailJS parameters
+        const templateParams = {
+            email: targetUserEmail,
+            passcode: generatedOtp, // Template lo {{passcode}} undali
+            to_name: userData.fullName
+        };
+
+        // Service ID mariyu Template ID ni nee EmailJS dashboard nunchi ikkada update chey
+        await emailjs.send('service_lcz9q7a', 'template_fosknl1', templateParams,'rPD2eCj9Noy262h8V');
+        
+        document.getElementById("email-step").style.display = "none"; // id phone-step untey adi marchu
         document.getElementById("reset-step").style.display = "block";
-        alert("Reset OTP sent!");
+        alert("Reset OTP sent to " + targetUserEmail);
+
     } catch (error) {
-        alert("Error: " + error.message);
+        console.error("OTP Error:", error);
+        alert("Failed to send OTP. Check your EmailJS Public Key.");
     }
 };
 
-// PHASE 2: Verify OTP and Update Password
+// PHASE 2: Verify OTP
 document.getElementById("finishResetBtn").onclick = async () => {
-    const code = document.getElementById("resetOtpCode").value;
-    const newPass = document.getElementById("newPassword").value;
+    const enteredOtp = document.getElementById("resetOtpCode").value.trim();
+    const newPass = document.getElementById("newPassword").value.trim();
 
-    try {
-        // 1. Confirm OTP
-        const result = await confirmationResult.confirm(code);
-        const user = result.user;
-
-        // 2. Update Password in Firebase Auth
-        await updatePassword(user, newPass);
-
-        // 3. Update Password record in Firestore (optional, for your tracking)
-        await updateDoc(doc(db, "users", user.uid), {
-            lastPasswordReset: new Date()
-        });
-
-        alert("Password updated successfully! Please login.");
-        window.location.href = "login.html";
-    } catch (error) {
-        alert("Reset failed: " + error.message);
+    if (enteredOtp === generatedOtp) {
+        alert("OTP Verified! Password update logic goes here.");
+        // Firebase Auth update password ikkada add cheyochu
+        window.location.href = "login.html"; //
+    } else {
+        alert("Invalid OTP code.");
     }
 };

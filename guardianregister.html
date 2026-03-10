@@ -1,50 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Guardian Registration - WAJRA</title>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    
+    <style>
+        body { font-family: "Roboto", sans-serif; background-color: #f5f5f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .form-card { background: white; padding: 32px; border-radius: 8px; box-shadow: 0px 3px 6px rgba(0,0,0,0.16); width: 100%; max-width: 400px; text-align: center; }
+        h2 { color: #1976d2; margin-bottom: 24px; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #c4c4c4; border-radius: 4px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 10px; margin-top: 16px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+        #gSendOtpBtn { background-color: #1976d2; color: white; }
+        #gVerifyBtn { background-color: #2e7d32; color: white; }
+        #g-otp-section { display: none; margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px; }
+        p { font-size: 14px; color: #666; }
+    </style>
+</head>
+<body>
+
 <div class="form-card">
     <h2>Guardian Registration</h2>
+    
     <div id="details-section">
         <input type="text" id="gName" placeholder="Full Name">
         <input type="email" id="gEmail" placeholder="Guardian Email">
-        <input type="password" id="gPass" placeholder="Secure Password">
-        <input type="text" id="gPhone" placeholder="+919876543210">
-        <button id="gSendOtpBtn">Verify Guardian Phone</button>
+        <input type="password" id="gPass" placeholder="Password">
+        <input type="text" id="gPhone" placeholder="Phone (e.g. +91...)">
+        <button id="gSendOtpBtn">Send Email OTP</button>
     </div>
 
-    <div id="g-otp-section" style="display:none;">
+    <div id="g-otp-section">
+        <p>Enter the 6-digit code sent to your email.</p>
         <input type="text" id="gOtpInput" placeholder="Enter OTP">
-        <button id="gVerifyBtn">Finalize Guardian Account</button>
+        <button id="gVerifyBtn">Verify & Complete Setup</button>
     </div>
-    <div id="recaptcha-container"></div>
 </div>
 
-<script type="module">
-    import { auth, db } from "./firebaseconfig.js";
-    import { RecaptchaVerifier, signInWithPhoneNumber, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-    import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-    let gConfirmation;
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { 'size': 'invisible' });
-
-    document.getElementById("gSendOtpBtn").onclick = async () => {
-        const phone = document.getElementById("gPhone").value;
-        gConfirmation = await signInWithPhoneNumber(auth, phone, window.recaptchaVerifier);
-        document.getElementById("details-section").style.display = "none";
-        document.getElementById("g-otp-section").style.display = "block";
-    };
-
-    document.getElementById("gVerifyBtn").onclick = async () => {
-        const code = document.getElementById("gOtpInput").value;
-        await gConfirmation.confirm(code);
-        
-        const userCred = await createUserWithEmailAndPassword(auth, 
-            document.getElementById("gEmail").value, 
-            document.getElementById("gPass").value
-        );
-        
-        await setDoc(doc(db, "users", userCred.user.uid), {
-            fullName: document.getElementById("gName").value,
-            phone: document.getElementById("gPhone").value,
-            role: "guardian", // Hardcoded role
-            createdAt: serverTimestamp()
-        });
-        window.location.href = "guardian-dashboard.html";
-    };
+<script type="text/javascript">
+   (function(){
+      // Use your Public Key: rPD2eCj9Noy262h8V
+      emailjs.init("rPD2eCj9Noy262h8V"); 
+   })();
 </script>
+
+<script type="module" src="guardianregister.js"></script>
+</body>
+</html>

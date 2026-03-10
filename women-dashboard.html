@@ -1,76 +1,97 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <title>Woman Dashboard - WAJRA</title>
-    <style>
-        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: #fff5f8; }
-        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        input { padding: 10px; border: 1px solid #ddd; border-radius: 5px; width: 200px; }
-        button { padding: 10px 20px; background: #d81b60; color: white; border: none; border-radius: 5px; cursor: pointer; }
-        .status-box { padding: 15px; border-radius: 8px; margin-top: 10px; border-left: 5px solid #ffc107; background: #fff; }
-        .accepted { border-left: 5px solid #28a745; }
-    </style>
+<title>Woman Dashboard</title>
 </head>
+
 <body>
-    <h1>👩 Woman Dashboard</h1>
-    
-    <div class="card">
-        <h3>Send Request to Guardian</h3>
-        <input type="text" id="gPhone" placeholder="Guardian Phone Number">
-        <button id="sendBtn">Send Request</button>
-    </div>
 
-    <div class="card">
-        <h3>My Guardians</h3>
-        <div id="statusList">Loading connections...</div>
-    </div>
+<h2>Woman Dashboard</h2>
 
-    <script type="module">
-        import { auth, db } from "./firebaseconfig.js";
-        import { sendLinkRequest } from "./linking.js";
-        import { doc, getDoc, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+<input id="gPhone" placeholder="Guardian Phone">
+<button id="sendBtn">Send Request</button>
 
-        // 1. Send Request Logic
-        document.getElementById("sendBtn").onclick = async () => {
-            const phone = document.getElementById("gPhone").value.trim();
-            const user = auth.currentUser;
+<h3>My Guardians</h3>
+<div id="statusList"></div>
 
-            if (user && phone) {
-                // Fetch woman's name from her profile document
-                const userSnap = await getDoc(doc(db, "users", user.uid));
-                const womanName = userSnap.exists() ? userSnap.data().fullName : user.email;
-                
-                await sendLinkRequest(user.uid, womanName, phone);
-                document.getElementById("gPhone").value = ""; 
-            }
-        };
+<script type="module">
 
-        // 2. Real-time Status Listener
-        auth.onAuthStateChanged((user) => {
-            if (user) {
-                const q = query(collection(db, "requests"), where("womanId", "==", user.uid));
-                onSnapshot(q, (snapshot) => {
-                    const list = document.getElementById("statusList");
-                    list.innerHTML = ""; // Fix: Clear list before re-rendering
-                    
-                    if (snapshot.empty) {
-                        list.innerHTML = "<p>No requests sent yet.</p>";
-                        return;
-                    }
+import {auth,db} from "./firebaseconfig.js";
+import {sendLinkRequest} from "./linking.js";
 
-                    snapshot.forEach(docSnap => {
-                        const data = docSnap.data();
-                        const isAcc = data.status === "accepted";
-                        list.innerHTML += `
-                            <div class="status-box ${isAcc ? 'accepted' : ''}">
-                                <strong>Guardian ID:</strong> ${data.guardianId.substring(0, 10)}...<br>
-                                <strong>Status:</strong> <span style="color:${isAcc ? 'green' : 'orange'}">${data.status.toUpperCase()}</span>
-                            </div>`;
-                    });
-                });
-            }
-        });
-    </script>
+import {
+doc,
+getDoc,
+collection,
+query,
+where,
+onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+document.getElementById("sendBtn").onclick = async ()=>{
+
+const phone = document.getElementById("gPhone").value.trim();
+const user = auth.currentUser;
+
+if(user && phone){
+
+await sendLinkRequest(user.uid,phone);
+
+}
+
+};
+
+auth.onAuthStateChanged((user)=>{
+
+if(user){
+
+const q = query(
+collection(db,"requests"),
+where("womanId","==",user.uid)
+);
+
+onSnapshot(q, async (snapshot)=>{
+
+const list = document.getElementById("statusList");
+list.innerHTML="";
+
+snapshot.forEach(async(docSnap)=>{
+
+const data = docSnap.data();
+
+let guardianName="Unknown";
+
+if(data.guardianId){
+
+const gSnap = await getDoc(doc(db,"users",data.guardianId));
+
+if(gSnap.exists()){
+guardianName = gSnap.data().fullName;
+}
+
+}
+
+list.innerHTML += `
+<div>
+Guardian: ${guardianName}<br>
+Status: ${data.status}
+<hr>
+</div>
+`;
+
+});
+
+});
+
+}else{
+
+window.location.href="login.html";
+
+}
+
+});
+
+</script>
+
 </body>
 </html>

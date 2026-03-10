@@ -1,49 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Woman Registration - WAJRA</title>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    
+    <style>
+        body { font-family: "Roboto", "Helvetica", "Arial", sans-serif; background-color: #f5f5f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .form-card { background: white; padding: 32px; border-radius: 8px; box-shadow: 0px 3px 6px rgba(0,0,0,0.16); width: 100%; max-width: 400px; text-align: center; }
+        h2 { color: #d81b60; margin-bottom: 24px; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #c4c4c4; border-radius: 4px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 10px; margin-top: 16px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+        #sendOtpBtn { background-color: #1976d2; color: white; }
+        #verifyBtn { background-color: #2e7d32; color: white; }
+        #otp-section { display: none; margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px; }
+        p { font-size: 14px; color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
 <div class="form-card">
     <h2>Woman Registration</h2>
+    
     <div id="details-section">
-        <input type="text" id="regName" placeholder="Full Name">
-        <input type="email" id="regEmail" placeholder="Email Address">
-        <input type="password" id="regPass" placeholder="Create Password">
-        <input type="text" id="regPhone" placeholder="+919876543210">
-        <button id="sendOtpBtn">Verify Phone via OTP</button>
+        <input type="text" id="regName" placeholder="Full Name" required>
+        <input type="email" id="regEmail" placeholder="Email Address" required>
+        <input type="password" id="regPass" placeholder="Password" required>
+        <input type="text" id="regPhone" placeholder="Phone (e.g. +91...)" required>
+        <button id="sendOtpBtn">Send Email OTP</button>
+        <p>Verification code will be sent to your email.</p>
     </div>
 
-    <div id="otp-section" style="display:none;">
+    <div id="otp-section">
+        <p>Check your inbox for the 6-digit code.</p>
         <input type="text" id="otpInput" placeholder="Enter 6-Digit OTP">
-        <button id="verifyBtn">Complete Registration</button>
+        <button id="verifyBtn">Verify OTP & Register</button>
     </div>
-    <div id="recaptcha-container"></div>
-</div>
 
-<script type="module">
-    import { auth, db } from "./firebaseconfig.js";
-    import { RecaptchaVerifier, signInWithPhoneNumber, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-    import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    </div>
 
-    let confirmationResult;
-    window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { 'size': 'invisible' });
-
-    document.getElementById("sendOtpBtn").onclick = async () => {
-        const phone = document.getElementById("regPhone").value;
-        confirmationResult = await signInWithPhoneNumber(auth, phone, window.recaptchaVerifier);
-        document.getElementById("details-section").style.display = "none";
-        document.getElementById("otp-section").style.display = "block";
-    };
-
-    document.getElementById("verifyBtn").onclick = async () => {
-        const code = document.getElementById("otpInput").value;
-        const email = document.getElementById("regEmail").value;
-        const pass = document.getElementById("regPass").value;
-        
-        await confirmationResult.confirm(code);
-        const userCred = await createUserWithEmailAndPassword(auth, email, pass);
-        
-        await setDoc(doc(db, "users", userCred.user.uid), {
-            fullName: document.getElementById("regName").value,
-            phone: document.getElementById("regPhone").value,
-            role: "woman", // Hardcoded role
-            createdAt: serverTimestamp()
-        });
-        window.location.href = "woman-dashboard.html";
-    };
+<script type="text/javascript">
+   (function(){
+      // Replace 'YOUR_PUBLIC_KEY' with the key from your EmailJS Account tab
+      emailjs.init("rPD2eCj9Noy262h8V"); 
+   })();
 </script>
+
+<script type="module" src="userRegister.js"></script>
+</body>
+</html>

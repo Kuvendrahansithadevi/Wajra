@@ -1,66 +1,84 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <title>Guardian Dashboard - WAJRA</title>
-    <style>
-        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: #f0f4f8; }
-        .req-card { background: white; padding: 15px; border: 1px solid #007bff; border-radius: 8px; margin: 10px 0; }
-        .acc-btn { background: #28a745; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 4px; }
-        .rej-btn { background: #dc3545; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 4px; margin-left: 10px; }
-        #uidDisp { color: #666; font-size: 0.8em; margin-bottom: 20px; }
-    </style>
+<title>Guardian Dashboard</title>
 </head>
+
 <body>
-    <h1>👨 Guardian Dashboard</h1>
-    <div id="uidDisp">Checking session...</div>
 
-    <h3>📥 Incoming Requests</h3>
-    <div id="requestList">No pending requests.</div>
+<h2>Guardian Dashboard</h2>
 
-    <script type="module">
-        import { auth, db } from "./firebaseconfig.js";
-        import { acceptRequest, rejectRequest } from "./linking.js";
-        import { collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+<div id="requestList"></div>
 
-        // Global functions for HTML buttons
-        window.handleAccept = acceptRequest;
-        window.handleReject = rejectRequest;
+<script type="module">
 
-        auth.onAuthStateChanged((user) => {
-            if (user) {
-                document.getElementById("uidDisp").innerText = "Logged in as UID: " + user.uid;
+import {auth,db} from "./firebaseconfig.js";
+import {acceptRequest,rejectRequest} from "./linking.js";
 
-                const q = query(
-                    collection(db, "requests"), 
-                    where("guardianId", "==", user.uid), 
-                    where("status", "==", "pending")
-                );
+import {
+collection,
+query,
+where,
+onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-                onSnapshot(q, (snapshot) => {
-                    const div = document.getElementById("requestList");
-                    div.innerHTML = ""; // Fix: Prevent duplicate displays
+window.handleAccept = acceptRequest;
+window.handleReject = rejectRequest;
 
-                    if (snapshot.empty) {
-                        div.innerHTML = "<p>No new requests.</p>";
-                        return;
-                    }
+auth.onAuthStateChanged((user)=>{
 
-                    snapshot.forEach(docSnap => {
-                        const data = docSnap.data();
-                        const rid = docSnap.id;
-                        div.innerHTML += `
-                            <div class="req-card">
-                                <p><strong>${data.womanName}</strong> wants to link with you.</p>
-                                <button class="acc-btn" onclick="handleAccept('${rid}', '${data.womanId}', '${user.uid}')">Accept</button>
-                                <button class="rej-btn" onclick="handleReject('${rid}')">Reject</button>
-                            </div>`;
-                    });
-                });
-            } else {
-                window.location.href = "login.html";
-            }
-        });
-    </script>
+if(user){
+
+const q = query(
+collection(db,"requests"),
+where("guardianId","==",user.uid),
+where("status","==","pending")
+);
+
+onSnapshot(q,(snapshot)=>{
+
+const div = document.getElementById("requestList");
+
+div.innerHTML="";
+
+snapshot.forEach(docSnap=>{
+
+const data = docSnap.data();
+const rid = docSnap.id;
+
+div.innerHTML += `
+
+<div style="border:1px solid black;padding:10px;margin:10px">
+
+<strong>${data.womanName}</strong> wants to link with you
+
+<br><br>
+
+<button onclick="handleAccept('${rid}','${data.womanId}','${user.uid}')">
+Accept
+</button>
+
+<button onclick="handleReject('${rid}')">
+Reject
+</button>
+
+</div>
+
+`;
+
+});
+
+});
+
+}else{
+
+window.location.href="login.html";
+
+}
+
+});
+
+</script>
+
 </body>
 </html>

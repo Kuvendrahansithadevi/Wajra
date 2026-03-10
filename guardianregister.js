@@ -1,56 +1,68 @@
 import { auth, db } from "./firebaseconfig.js";
-import { 
-    RecaptchaVerifier, 
-    signInWithPhoneNumber, 
-    createUserWithEmailAndPassword 
-} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-let gConfirmation;
+let gGeneratedOtp = null;
 
-// Initialize Invisible reCAPTCHA
-window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-    'size': 'invisible'
-});
+const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
 
-// Step 1: Send OTP to Guardian's Phone
+// Step 1: Send OTP via EmailJS
 document.getElementById("gSendOtpBtn").onclick = async () => {
-    const gPhone = document.getElementById("gPhone").value.trim();
+    const email = document.getElementById("gEmail").value.trim();
+    const name = document.getElementById("gName").value.trim();
+    
+    if (!email || !name) return alert("Please enter Name and Email.");
+
+    gGeneratedOtp = generateOTP();
+
+    const templateParams = {
+        email: email,             // Matches {{email}} in your template
+        passcode: gGeneratedOtp,    // Matches {{passcode}} in your template
+        to_name: name
+    };
 
     try {
-        gConfirmation = await signInWithPhoneNumber(auth, gPhone, window.recaptchaVerifier);
+        // Use your verified Service and Template IDs
+        await emailjs.send('service_lcz9q7a', 'template_fosknl1', templateParams, 'rPD2eCj9Noy262h8V');
+        
         document.getElementById("details-section").style.display = "none";
         document.getElementById("g-otp-section").style.display = "block";
-        alert("Guardian verification code sent.");
-    } catch (error) {
-        alert("Error: " + error.message);
+        alert("OTP sent to Guardian email!");
+    } catch (err) {
+        console.error("EmailJS Error:", err);
+        alert("Failed to send OTP. Check your EmailJS settings.");
     }
 };
 
-// Step 2: Verify OTP and Create Guardian Profile
+// Step 2: Verify and Save to Firestore
 document.getElementById("gVerifyBtn").onclick = async () => {
-    const code = document.getElementById("gOtpInput").value.trim();
+    const enteredOtp = document.getElementById("gOtpInput").value.trim();
+    
+    if (enteredOtp !== gGeneratedOtp) {
+        alert("Invalid OTP. Please check your email.");
+        return;
+    }
+
     const email = document.getElementById("gEmail").value.trim();
     const pass = document.getElementById("gPass").value.trim();
 
     try {
-        await gConfirmation.confirm(code);
-        
+        // Create Firebase Auth account
         const userCred = await createUserWithEmailAndPassword(auth, email, pass);
-        
-        // Save to Firestore with 'guardian' role
+
+        // Save as 'guardian' in Firestore
         await setDoc(doc(db, "users", userCred.user.uid), {
             uid: userCred.user.uid,
             fullName: document.getElementById("gName").value.trim(),
             email: email,
             phone: document.getElementById("gPhone").value.trim(),
-            role: "guardian",
+            role: "guardian", // CRITICAL for dashboard routing
             createdAt: serverTimestamp()
         });
 
-        alert("Guardian Account Created Successfully!");
+        alert("Guardian Registered successfully!");
         window.location.href = "guardian-dashboard.html";
-    } catch (error) {
-        alert("Registration failed: " + error.message);
+    } catch (err) {
+        alert("Error: " + err.message);
     }
 };
